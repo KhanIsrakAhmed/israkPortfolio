@@ -12,12 +12,14 @@ import Projects from "./components/Projects";
 import Contact from "./components/Contact";
 import GitHubContributions from "./components/GitHubContributions";
 import { StarsCanvas } from "./components/StarBackground";
+import { PortfolioProvider } from "./context/PortfolioContext";
 import "./App.css";
 import "./styles/Global.css";
 
 function App() {
   const [showStars, setShowStars] = useState(true);
   return (
+    <PortfolioProvider>
     <div className="App">
       {showStars && <StarsCanvas />}
         <>
@@ -38,6 +40,7 @@ function App() {
         <Credits />
       </div>
     </div>
+    </PortfolioProvider>
   );
 }
 

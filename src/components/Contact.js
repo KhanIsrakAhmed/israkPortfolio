@@ -3,6 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Icon from "./Icons";
 import "../styles/Contact.css";
+import { usePortfolio } from "../context/PortfolioContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,103 +15,104 @@ export default function Contact() {
   const formRef = useRef(null);
   const successRef = useRef(null);
   const contactSectionRef = useRef(null);
-  const yourEmail = "israk.ahmed275@gmail.com";
+  const { portfolio } = usePortfolio();
+  const yourEmail = portfolio?.settings?.socials?.email;
 
   useEffect(() => {
-    gsap.set(".contact-container", {
-      width: "100%",
-      maxWidth: "600px",
-      height: "auto",
-      margin: "0 auto",
-    });
+    const ctx = gsap.context(() => {
+      gsap.set(".contact-container", {
+        width: "100%",
+        maxWidth: "600px",
+        height: "auto",
+        margin: "0 auto",
+      });
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: "#contact",
-        start: "top 75%",
-        toggleActions: "play none none reverse",
-      },
-    });
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#contact",
+          start: "top 75%",
+          toggleActions: "play none none reverse",
+        },
+      });
 
-    tl.fromTo(
-      "#contact .section-title",
-      {
-        y: 30,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: "power2.out",
-      }
-    );
+      tl.fromTo(
+        "#contact .section-title",
+        {
+          y: 30,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+        },
+      );
 
-    tl.fromTo(
-      ".contact-intro",
-      {
-        y: 30,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: "power2.out",
-      },
-      "-=0.3"
-    );
+      tl.fromTo(
+        ".contact-intro",
+        {
+          y: 30,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+        },
+        "-=0.3",
+      );
 
-    tl.fromTo(
-      ".contact-container",
-      {
-        y: 50,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.8,
-        ease: "power3.out",
-      },
-      "-=0.3"
-    );
+      tl.fromTo(
+        ".contact-container",
+        {
+          y: 50,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.8,
+          ease: "power3.out",
+        },
+        "-=0.3",
+      );
 
-    tl.fromTo(
-      ".form-group",
-      {
-        y: 20,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        stagger: 0.15,
-        duration: 0.5,
-        ease: "power2.out",
-      },
-      "-=0.4"
-    );
+      tl.fromTo(
+        ".form-group",
+        {
+          y: 20,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          stagger: 0.15,
+          duration: 0.5,
+          ease: "power2.out",
+        },
+        "-=0.4",
+      );
 
-    tl.fromTo(
-      [".contact-actions", ".contact-info"],
-      {
-        y: 15,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        stagger: 0.1,
-        duration: 0.5,
-        ease: "power2.out",
-      },
-      "-=0.2"
-    );
+      tl.fromTo(
+        [".contact-actions", ".contact-info"],
+        {
+          y: 15,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          stagger: 0.1,
+          duration: 0.5,
+          ease: "power2.out",
+        },
+        "-=0.2",
+      );
+    }, contactSectionRef);
 
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
+    return () => ctx.revert();
   }, []);
 
   const [status, setStatus] = useState("idle"); // idle, sending, success, error
@@ -120,7 +122,29 @@ export default function Contact() {
   //    https://formspree.io/f/xxxxabcd) and paste it below, replacing the placeholder.
   // 3. Formspree will send a one-time confirmation email — click the link in it
   //    to activate the form before it will deliver submissions.
+
   const FORMSPREE_ENDPOINT = "https://formspree.io/f/xwvgggpz";
+
+  const showSuccess = () => {
+    setStatus("success");
+    gsap.to(formRef.current, {
+      opacity: 0,
+      y: -20,
+      duration: 0.3,
+      ease: "power2.inOut",
+      onComplete: () => {
+        formRef.current.style.display = "none";
+        successRef.current.style.display = "flex";
+
+        gsap.fromTo(
+          successRef.current,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        );
+      },
+    });
+    setIsSubmitted(true);
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -134,35 +158,20 @@ export default function Contact() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          name: name,
-          email: email,
-          message: message,
+          name,
+          email,
+          message,
           date: new Date().toLocaleString(),
         }),
       });
 
       if (!response.ok) {
-        throw new Error(`Form submission failed with status ${response.status}`);
+        throw new Error(
+          `Form submission failed with status ${response.status}`,
+        );
       }
 
-      setStatus("success");
-      gsap.to(formRef.current, {
-        opacity: 0,
-        y: -20,
-        duration: 0.3,
-        ease: "power2.inOut",
-        onComplete: () => {
-          formRef.current.style.display = "none";
-          successRef.current.style.display = "flex";
-
-          gsap.fromTo(
-            successRef.current,
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }
-          );
-        },
-      });
-      setIsSubmitted(true);
+      showSuccess();
     } catch (error) {
       console.error("Error submitting form:", error);
       setStatus("error");
@@ -188,7 +197,7 @@ export default function Contact() {
         gsap.fromTo(
           formRef.current,
           { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }
+          { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
         );
 
         setIsSubmitted(false);
@@ -199,22 +208,17 @@ export default function Contact() {
   return (
     <section id="contact" ref={contactSectionRef}>
       <div className="section-header">
-        <span className="section-title">Get In Touch</span>
+        <h2 className="section-title">Get In Touch</h2>
       </div>
       <div className="contact-intro">
         <p>
-          I’m currently exploring research and leadership opportunities in AI and
-          Robotics. I'm always open to connecting with like-minded
+          I’m currently exploring research and leadership opportunities in AI
+          and Robotics. I'm always open to connecting with like-minded
           professionals, researchers, or collaborators. If you have a project or
           role in mind, I’d love to hear from you!
         </p>
       </div>
       <div className="contact-container">
-        <div className="contact-bg-elements">
-          <div className="contact-circle"></div>
-          <div className="contact-square"></div>
-        </div>
-
         <form className="contact-form" onSubmit={handleSend} ref={formRef}>
           <div className="form-group">
             <input

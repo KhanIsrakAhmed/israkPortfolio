@@ -1,177 +1,138 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "../styles/TechStack.css";
-import { RiFileExcel2Fill } from "react-icons/ri";
-import { MdBusiness } from "react-icons/md";
-import { VscVscode } from "react-icons/vsc";
-import {
-  SiMysql,
-  SiPython,
-  SiPandas,
-  SiNumpy,
-  SiJupyter,
-  SiGit,
-  SiFigma,
-  SiAdobeillustrator,
-  SiAdobephotoshop,
-  SiGithub,
-  SiHtml5,
-  SiCss3,
-  SiTailwindcss,
-  SiJavascript,
-  SiJira,
-  SiTinkercad,
-  SiOpenjdk,
-  SiCplusplus,
-  SiC,
-  SiReact,
-  SiNextdotjs,
-  SiFlutter,
-} from "react-icons/si";
+import { usePortfolio } from "../context/PortfolioContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const techStackData = [
-  { name: "ERP", icon: <MdBusiness />, color: "#2563EB" },
-  { name: "MySQL", icon: <SiMysql />, color: "#00758F" },
-  { name: "Java", icon: <SiOpenjdk />, color: "#007396" },
-  { name: "Python", icon: <SiPython />, color: "#FFD43B" },
-  { name: "Pandas", icon: <SiPandas />, color: "#150458" },
-  { name: "NumPy", icon: <SiNumpy />, color: "#013243" },
-  { name: "Git", icon: <SiGit />, color: "#F1502F" },
-  { name: "Jupyter", icon: <SiJupyter />, color: "#F37626" },
-  { name: "Figma", icon: <SiFigma />, color: "#F24E1E" },
-  { name: "Illustrator", icon: <SiAdobeillustrator />, color: "#FF9A00" },
-  { name: "Photoshop", icon: <SiAdobephotoshop />, color: "#31A8FF" },
-  { name: "Github", icon: <SiGithub />, color: "#696868ff" },
-  { name: "Html5", icon: <SiHtml5 />, color: "#E34F26" },
-  { name: "Css3", icon: <SiCss3 />, color: "#1572B6" },
-  { name: "Tailwindcss", icon: <SiTailwindcss />, color: "#06B6D4" },
-  { name: "Javascript", icon: <SiJavascript />, color: "#F7DF1E" },
-  { name: "Jira", icon: <SiJira />, color: "#2684FF" },
-  { name: "Tinkercad", icon: <SiTinkercad />, color: "#0066B6" },
-  { name: "C++", icon: <SiCplusplus />, color: "#00599C" },
-  { name: "C", icon: <SiC />, color: "#A8B9CC" },
-  { name: "React", icon: <SiReact />, color: "#61DAFB" },
-  { name: "Next.js", icon: <SiNextdotjs />, color: "#686767ff" },
-  { name: "Flutter", icon: <SiFlutter />, color: "#02569B" },
-];
+// Brand colours like GitHub's near-black disappear on the dark background
+const readableColor = (hex) => {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex || "");
+  if (!m) return "var(--text)";
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance < 0.06 ? "var(--text)" : `#${m[1]}`;
+};
 
 export default function TechStack() {
+  const { portfolio } = usePortfolio();
+  const techStackData = portfolio.techStack;
+
   const techStackRef = useRef(null);
+  const [siIcons, setSiIcons] = useState(null);
 
+  // react-icons/si holds thousands of icons; load it as a separate chunk
+  // instead of shipping it in the main bundle, and only once the section is near the viewport.
   useEffect(() => {
-    console.log("TechStack component mounted");
+    let cancelled = false;
+    const load = () =>
+      import("react-icons/si").then((mod) => {
+        if (!cancelled) setSiIcons(mod);
+      });
 
-    const totalItems = techStackData.length;
-    const cols = 2;
-    const rows = Math.ceil(totalItems / cols);
-    const grid = [rows, cols];
+    if (!("IntersectionObserver" in window) || !techStackRef.current) {
+      load();
+      return () => {
+        cancelled = true;
+      };
+    }
 
-    console.log("TechStack grid dimensions:", grid);
-
-    gsap.set(".tech-icon-container", { opacity: 1, scale: 1 });
-
-    gsap.fromTo(
-      ".tech-title",
-      {
-        y: 30,
-        opacity: 0,
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          load();
+        }
       },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: "#tech-stack",
-          start: "top 90%",
-          toggleActions: "play none none reverse",
-        },
-      },
+      { rootMargin: "800px 0px" }
     );
-
-    gsap.fromTo(
-      ".tech-icon-container",
-      {
-        scale: 0.1,
-        y: -250,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        scale: 1,
-        duration: 0.5,
-        opacity: 1,
-        stagger: {
-          grid: [7, 15],
-          from: "center",
-          amount: 1,
-        },
-        ease: "power1.inOut",
-        scrollTrigger: {
-          trigger: "#tech-stack",
-          start: "top 70%",
-          toggleActions: "play none none reverse",
-        },
-      },
-    );
-
+    observer.observe(techStackRef.current);
     return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      cancelled = true;
+      observer.disconnect();
     };
   }, []);
 
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".tech-title",
+        { y: 30, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#tech-stack",
+            start: "top 85%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".tech-icon-container",
+        { scale: 0.5, opacity: 0 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.4,
+          stagger: {
+            grid: [4, 6],
+            from: "center",
+            amount: 0.6,
+          },
+          ease: "back.out(1.5)",
+          scrollTrigger: {
+            trigger: "#tech-stack",
+            start: "top 80%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+    }, techStackRef);
+
+    return () => ctx.revert();
+  }, [techStackData]);
+
   const handleIconHover = (e, enter) => {
-    const target = e.currentTarget;
+    gsap.to(e.currentTarget, {
+      y: enter ? -4 : 0,
+      duration: 0.3,
+      ease: "power2.out",
+    });
+  };
 
-    if (enter) {
-      gsap.to(target, {
-        y: -5,
-        scale: 1.1,
-        duration: 0.3,
-        ease: "power2.out",
-      });
-
-      gsap.to(target.querySelector(".tech-icon"), {
-        color: "var(--green-bright)",
-        duration: 0.3,
-      });
-    } else {
-      gsap.to(target, {
-        y: 0,
-        scale: 1,
-        duration: 0.3,
-        ease: "power2.out",
-      });
-
-      gsap.to(target.querySelector(".tech-icon"), {
-        color: target.dataset.color,
-        duration: 0.3,
-      });
-    }
+  const renderIcon = (iconName) => {
+    if (!siIcons) return null;
+    const IconComp = (iconName && siIcons[iconName]) || siIcons.SiCodefactor;
+    return <IconComp />;
   };
 
   return (
     <section id="tech-stack" ref={techStackRef}>
       <div className="section-header">
-        <span className="section-title tech-title">Tech Stack</span>
+        <h2 className="section-title tech-title">Tech Stack</h2>
       </div>
 
       <div className="tech-grid-container">
-        {techStackData.map((tool, index) => (
+        {techStackData.map((tool) => (
           <div
             key={tool.name}
             className="tech-icon-container"
-            data-color={tool.color}
-            title={tool.name}
             onMouseEnter={(e) => handleIconHover(e, true)}
             onMouseLeave={(e) => handleIconHover(e, false)}
           >
-            <div className="tech-icon" style={{ color: tool.color }}>
-              {tool.icon}
+            <div className="tech-icon" style={{ color: readableColor(tool.color) }} aria-hidden="true">
+              {renderIcon(tool.icon_name)}
             </div>
+            <span className="tech-name">{tool.name}</span>
           </div>
         ))}
       </div>

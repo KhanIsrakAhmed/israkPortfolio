@@ -16,64 +16,51 @@ const Experience = () => {
   };
 
   useEffect(() => {
-    console.log("Experience component mounted");
-
-    gsap.fromTo(".experience-title",
-      {
-        y: 30,
-        opacity: 0
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: "#experience",
-          start: "top 80%",
-          toggleActions: "play none none reverse"
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".experience-title",
+        { y: 30, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#experience",
+            start: "top 85%",
+            toggleActions: "play none none reverse",
+          },
         }
-      }
-    );
+      );
 
-    gsap.fromTo(contentRef.current,
-      {
-        y: 30,
-        opacity: 0
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.8,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: contentRef.current,
-          start: "top 75%",
-          toggleActions: "play none none reverse"
+      gsap.fromTo(
+        contentRef.current,
+        { y: 30, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.8,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#experience",
+            start: "top 80%",
+            toggleActions: "play none none reverse",
+          },
         }
-      }
-    );
+      );
+    }, experienceRef);
 
-    return () => {
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
-    };
+    return () => ctx.revert();
   }, []);
 
   return (
     <section id="experience" ref={experienceRef}>
       <div className="section-header">
-        <span className="section-title experience-title">Experience</span>
+        <h2 className="section-title experience-title">Experience</h2>
       </div>
 
       <div className="experience-content" ref={contentRef}>
-        <div className="experience-bg-elements">
-          <div className="experience-circle"></div>
-          <div className="experience-square"></div>
-        </div>
-        <JobList
-          activeKey={activeKey}
-          handleSelect={handleSelect}
-        />
+        <JobList activeKey={activeKey} handleSelect={handleSelect} />
       </div>
     </section>
   );

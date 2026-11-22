@@ -3,36 +3,40 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "../styles/Credits.css";
 import SideNavBar from "./SideNavBar";
+import { usePortfolio } from "../context/PortfolioContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const Credits = () => {
   const creditsRef = useRef(null);
+  const { portfolio } = usePortfolio();
+
+  const socials = portfolio.settings.socials;
+
+  const copyrightText = (
+    portfolio.settings.footer.copyrightText
+  ).replace("{year}", new Date().getFullYear());
 
   useEffect(() => {
-    gsap.fromTo(
-      creditsRef.current,
-      {
-        opacity: 0,
-        y: 20,
-      },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.8,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: "#credits",
-          start: "top 95%",
-          end: "bottom 90%",
-          toggleActions: "play none none reverse",
-        },
-      }
-    );
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        creditsRef.current,
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.8,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#credits",
+            start: "top 95%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+    }, creditsRef);
 
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
+    return () => ctx.revert();
   }, []);
 
   return (
@@ -41,16 +45,16 @@ const Credits = () => {
         <SideNavBar />
         <div className="social-links-footer">
           <a
-            href="https://github.com/KhanIsrakAhmed"
+            href={socials.github}
             target="_blank"
             rel="noopener noreferrer me"
             title="Khan Israk Ahmed on GitHub"
           >
             GitHub
           </a>
-          <span className="footer-separator"> | </span>
+          <span className="footer-separator" aria-hidden="true">/</span>
           <a
-            href="https://www.linkedin.com/in/khan-israk-ahmed-521a64393"
+            href={socials.linkedin}
             target="_blank"
             rel="noopener noreferrer me"
             title="Khan Israk Ahmed on LinkedIn"
@@ -58,9 +62,7 @@ const Credits = () => {
             LinkedIn
           </a>
         </div>
-        <div className="footer-copyright">
-          © {new Date().getFullYear()} Khan Israk Ahmed. All rights reserved.
-        </div>
+        <div className="footer-copyright">{copyrightText}</div>
       </div>
     </div>
   );

@@ -3,10 +3,25 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Icon from "./Icons";
 import "../styles/About.css";
+import { usePortfolio } from "../context/PortfolioContext";
+import { assetUrl } from "../services/api";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Paragraphs come from the admin panel. Escape everything, then re-allow only
+// the highlight span, so no other HTML (or script) can reach the page.
+const toSafeHtml = (text) =>
+  String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/&lt;span class=(["'])highlight\1&gt;/g, '<span class="highlight">')
+    .replace(/&lt;\/span&gt;/g, "</span>");
+
 const About = () => {
+  const { portfolio } = usePortfolio();
+  const aboutData = portfolio.about;
+
   const aboutRef = useRef(null);
 
   useEffect(() => {
@@ -24,10 +39,9 @@ const About = () => {
             start: "top 85%",
             toggleActions: "play none none reverse",
           },
-        },
+        }
       );
 
-      // Image container is the first child, so it appears first (no delay).
       gsap.fromTo(
         ".about-flex-container > *",
         { y: 30, opacity: 0 },
@@ -42,88 +56,54 @@ const About = () => {
             start: "top 80%",
             toggleActions: "play none none reverse",
           },
-        },
+        }
       );
     }, aboutRef);
 
-    // Only cleans up this component's animations and triggers
     return () => ctx.revert();
-  }, []);
+  }, [aboutData]);
+
+  const paragraphs = Array.isArray(aboutData.paragraphs) ? aboutData.paragraphs : [];
 
   return (
     <section id="about" ref={aboutRef}>
       <div className="about-content">
         <div className="about-flex-container">
           <div className="about-image-container">
-            <img
-              src={`${process.env.PUBLIC_URL}/assets/Khan Israk Ahmed.jpg`}
+            <img 
+              src={assetUrl(aboutData.profile_image)}
               alt="Khan Israk Ahmed"
+              width="450"
+              height="450"
+              loading="lazy" 
               className="about-profile-image"
-              loading="eager"
-              decoding="async"
-              fetchpriority="high"
             />
           </div>
-
+          
           <div className="about-text-content">
             <div className="section-header">
-              <span className="section-title about-title">About Me</span>
+              <h2 className="section-title about-title">{aboutData.title || "About Me"}</h2>
             </div>
 
             <div className="about-description">
-              <p>
-                Hi, my name is Israk and I enjoy solving puzzles, building
-                things, and exploring technology. My journey began in 2015 when
-                I became fascinated by{" "}
-                <span className="highlight">
-                  Soccer Bot and remote-controlled cars
-                </span>{" "}
-                and microcontrollers like{" "}
-                <span className="highlight">Arduino and ESP32</span>. That
-                childhood curiosity sparked a lifelong passion for electronics
-                and robotics.
-              </p>
+              {paragraphs.map((para, idx) => (
+                <p
+                  key={idx}
+                  dangerouslySetInnerHTML={{ __html: toSafeHtml(para) }}
+                />
+              ))}
+            </div>
 
-              <p>
-                From 2015 to 2019, I explored the vast fields of computer
-                science, graphics design, and software engineering. During the
-                pandemic, I deep-dived into{" "}
-                <span className="highlight">
-                  Web Development and Figma Design
-                </span>
-                . My academic journey eventually led me to United International
-                University.
-              </p>
-
-              <p>
-                In 2024, I pivoted my focus toward{" "}
-                <span className="highlight">
-                  Deep Learning and Artificial Intelligence
-                </span>
-                .
-              </p>
-
-              <p>
-                Outside of work, I love playing video games. I'm also into
-                perfumes and I love hoarding cool tech products.
-              </p>
-
-              <p className="about-timeline-link">
-                <a href="#timeline">
-                  <span role="img" aria-label="timeline"></span>
-                  View my timeline to learn more about my{" "}
-                  <span className="about-timeline-highlight">
-                    unique journey
-                  </span>{" "}
-                  &rarr;
-                </a>
-              </p>
-
-              <div className="about-actions">
-                <a href="#contact" className="resume-button btn-effect">
-                  Get in Touch <Icon name="Mail" className="button-icon" />
-                </a>
-              </div>
+            <p className="about-timeline-link">
+              <a href="#timeline">
+                {aboutData.timeline_link_text || "View my timeline to learn more about my journey"}{" "}
+                &rarr;
+              </a>
+            </p>
+            <div className="about-actions">
+              <a href="#contact" className="resume-button btn-effect">
+                {aboutData.contact_button_text || "Get in Touch"} <Icon name="Mail" className="button-icon" />
+              </a>
             </div>
           </div>
         </div>

@@ -8,7 +8,7 @@
 .education-list {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 14px;
   margin-top: 1rem;
 }
 
@@ -19,22 +19,41 @@
   padding: 1.5rem;
   background-color: var(--box-color);
   backdrop-filter: blur(4px);
-  border-radius: 8px;
-  border-left: 3px solid var(--green-bright);
-  box-shadow: var(--shadow);
-  transition: var(--transition);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+/* Same emerald hairline as the timeline cards */
+.education-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: rgba(16, 185, 129, 0.55);
 }
 
 .education-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-box);
+  border-color: rgba(16, 185, 129, 0.45);
+  background-color: var(--surface-raised);
 }
 
 .education-icon {
-  font-size: 2.5rem;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
   flex-shrink: 0;
-  filter: var(--drop-shadow);
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .education-details {
@@ -51,42 +70,45 @@
 }
 
 .education-institution {
-  font-family: "NTR", sans-serif;
-  font-size: 22px;
-  font-weight: bold;
-  color: var(--lightest-slate);
-  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
   transition: var(--transition);
 }
 
+a.education-institution {
+  color: var(--text) !important;
+}
+
 a.education-institution:hover {
-  color: var(--green-bright);
+  color: var(--primary-bright) !important;
 }
 
 .education-abbreviation {
-  font-family: "NTR", sans-serif;
-  font-size: 16px;
-  color: var(--green-bright);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--primary-bright);
 }
 
 .education-degree {
-  font-family: "NTR", sans-serif;
-  font-size: 17px;
-  color: var(--lightest-slate);
+  font-size: 16px;
+  color: var(--text);
   opacity: 0.9;
 }
 
 .education-duration {
-  font-family: "NTR", sans-serif;
-  font-size: 15px;
-  color: var(--lightest-slate);
-  opacity: 0.6;
-  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
-@media only screen and (max-width: 600px) {
+@media (max-width: 600px) {
   #education {
-    margin: 60px auto;
+    margin: 70px auto;
   }
 
   .education-card {
@@ -94,15 +116,7 @@ a.education-institution:hover {
     gap: 0.9rem;
   }
 
-  .education-icon {
-    font-size: 2rem;
-  }
-
   .education-institution {
-    font-size: 19px;
-  }
-
-  .education-degree {
-    font-size: 15px;
+    font-size: 18px;
   }
 }

@@ -1,12 +1,15 @@
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(16, 185, 129, 0.35) #070b0a;
+}
+
 body {
   margin: 0;
-  font-family: 'Public Sans', "Segoe UI", "Inter", "Roboto", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  height: 100vh;
+  min-height: 100vh;
 }
 
 code {
-  font-family: Public Sans, Inter, monospace;
+  font-family: "JetBrains Mono", "Fira Code", monospace;
 }

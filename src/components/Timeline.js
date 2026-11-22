@@ -1,60 +1,23 @@
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  FcGraduationCap,
-  FcIdea,
-  FcBriefcase,
-  FcGoogle,
-  FcAcceptDatabase,
-  FcStatistics,
-  FcReading,
-} from "react-icons/fc";
+import { FiZap, FiCompass, FiAward, FiCpu, FiUsers, FiTrendingUp } from "react-icons/fi";
 import "../styles/Timeline.css";
+import { usePortfolio } from "../context/PortfolioContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const milestones = [
-  {
-    title: "Early Curiosity",
-    description:
-      "Fascinated by computers and RC cars in Class 8, discovering microcontrollers like Arduino and ESP.",
-    year: "2015",
-    type: "startup",
-  },
-  {
-    title: "Exploring CS & Design",
-    description:
-      "Explored programming, software engineering, and graphics design during high school.",
-    year: "2015 - 2019",
-    type: "statistics",
-  },
-  {
-    title: "COVID & Web Dev",
-    description:
-      "Deep dived into Web Development and UI/UX design via Figma during the pandemic.",
-    year: "2020 - 2021",
-    type: "startup",
-  },
-  {
-    title: "Undergrad Life at UIU",
-    description:
-      "Enrolled in the BSc in Computer Science & Engineering (CSE) program at United International University in Spring 2022.",
-    year: "2022 - 2026",
-    type: "education",
-  },
-];
-
 export default function Timeline() {
+  const { portfolio } = usePortfolio();
+  const milestones = portfolio.timeline;
+
   const timelineWrapRef = useRef(null);
   const timelineItemsRef = useRef([]);
 
   useEffect(() => {
-    timelineItemsRef.current = timelineItemsRef.current.filter(Boolean);
-
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        "#timeline .section-title",
+        ".timeline-title",
         { y: 30, opacity: 0 },
         {
           y: 0,
@@ -62,151 +25,131 @@ export default function Timeline() {
           duration: 0.6,
           ease: "power2.out",
           scrollTrigger: {
-            trigger: "#timeline .section-title",
-            start: "top 90%",
-            toggleActions: "restart none none reverse",
+            trigger: "#timeline",
+            start: "top 85%",
+            toggleActions: "play none none reverse",
           },
-        },
+        }
       );
 
       gsap.fromTo(
-        "#timeline-progress-line",
-        { height: "0%" },
+        ".timeline-line",
+        { scaleY: 0 },
         {
-          height: "100%",
+          scaleY: 1,
+          duration: 1,
           ease: "none",
           scrollTrigger: {
             trigger: timelineWrapRef.current,
-            start: "top 70%",
-            end: "bottom 20%",
-            scrub: 1,
+            start: "top 75%",
+            end: "bottom 30%",
+            scrub: true,
           },
-        },
+        }
       );
 
       timelineItemsRef.current.forEach((item, index) => {
+        if (!item) return;
         const direction = index % 2 === 0 ? -1 : 1;
         const content = item.querySelector(".timeline-content");
         const dot = item.querySelector(".timeline-dot");
         const date = item.querySelector(".timeline-date");
 
-        const itemTl = gsap.timeline({
+        const tl = gsap.timeline({
           scrollTrigger: {
             trigger: item,
-            start: "top 80%",
-            end: "bottom 20%",
-            toggleActions: "restart none none reverse",
+            start: "top 85%",
+            toggleActions: "play none none reverse",
           },
         });
 
-        itemTl
-          .fromTo(
+        if (content && dot && date) {
+          tl.fromTo(
             content,
-            { x: direction * 100, opacity: 0 },
+            { x: direction * 40, opacity: 0 },
             {
               x: 0,
               opacity: 1,
               duration: 0.5,
               ease: "power2.out",
-            },
+            }
           )
-          .fromTo(
-            dot,
-            { scale: 0, opacity: 0 },
-            {
-              scale: 1,
-              opacity: 1,
-              duration: 0.3,
-              ease: "back.out(1.7)",
-            },
-            "-=0.3",
-          )
-          .fromTo(
-            date,
-            { opacity: 0, y: 10 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.3,
-              ease: "power2.out",
-            },
-            "-=0.2",
-          );
+            .fromTo(
+              dot,
+              { scale: 0, opacity: 0 },
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.3,
+                ease: "back.out(1.7)",
+              },
+              "-=0.3"
+            )
+            .fromTo(
+              date,
+              { opacity: 0, y: 10 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.3,
+                ease: "power2.out",
+              },
+              "-=0.2"
+            );
+        }
       });
-    });
+    }, timelineWrapRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [milestones]);
 
   const renderIcon = (type) => {
     switch (type) {
-      case "education":
-        return <FcGraduationCap className="timeline-icon" />;
-      case "startup":
-        return <FcIdea className="timeline-icon" />;
+      case "idea":
+        return <FiZap className="timeline-icon" />;
       case "career":
-        return <FcBriefcase className="timeline-icon" />;
-      case "google":
-        return <FcGoogle className="timeline-icon" />;
-      case "project":
-        return <FcAcceptDatabase className="timeline-icon" />;
-      case "statistics":
-        return <FcStatistics className="timeline-icon" />;
+        return <FiCompass className="timeline-icon" />;
+      case "education":
+        return <FiAward className="timeline-icon" />;
       case "research":
-        return <FcReading className="timeline-icon" />;
+        return <FiCpu className="timeline-icon" />;
+      case "startup":
+        return <FiUsers className="timeline-icon" />;
+      case "statistics":
+        return <FiTrendingUp className="timeline-icon" />;
       default:
-        return null;
+        return <FiZap className="timeline-icon" />;
     }
   };
 
   return (
-    <div id="timeline">
+    <section id="timeline">
       <div className="section-header">
-        <span className="section-title">My Journey</span>
+        <h2 className="section-title timeline-title">Timeline</h2>
       </div>
 
       <div className="timeline-wrapper" ref={timelineWrapRef}>
-        <div className="timeline-progress">
-          <div id="timeline-progress-line"></div>
-        </div>
-
+        <div className="timeline-track"></div>
+        <div className="timeline-line"></div>
         <div className="timeline-items">
           {milestones.map((item, idx) => (
             <div
-              key={idx}
-              className={`timeline-item ${idx % 2 === 0 ? "left" : "right"}`}
+              key={item.id || idx}
+              className={`timeline-item ${idx % 2 === 0 ? "left" : "right"}${
+                idx === milestones.length - 1 ? " is-current" : ""
+              }`}
               ref={(el) => (timelineItemsRef.current[idx] = el)}
             >
               <div className="timeline-dot">{renderIcon(item.type)}</div>
-
+              <div className="timeline-date">{item.year || item.timeframe}</div>
               <div className="timeline-content">
-                <h2>{item.title}</h2>
+                <h3>{item.title}</h3>
                 <p>{item.description}</p>
-
-                <div className="timeline-actions">
-                  {item.certificateUrl && (
-                    <a
-                      href={item.certificateUrl}
-                      className="timeline-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View Certificate
-                    </a>
-                  )}
-
-                  {item.learnMoreLink && (
-                    <a href={item.learnMoreLink} className="timeline-link">
-                      {item.learnMoreText}
-                    </a>
-                  )}
-                </div>
               </div>
-              <span className="timeline-date">{item.year}</span>
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
