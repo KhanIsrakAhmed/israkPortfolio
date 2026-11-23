@@ -3,16 +3,34 @@ import { GitHubCalendar } from 'react-github-calendar';
 import '../styles/GitHubContributions.css';
 
 const USERNAME = 'KhanIsrakAhmed';
+const CACHE_KEY = `gh-stats-${USERNAME}`;
 
-// Defined outside the component so the object keeps a stable reference
-// (a new object each render can make the calendar re-render needlessly).
+// Defined outside the component so the reference stays stable between renders.
 const THEME = {
   dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
 };
 
+const readCache = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY));
+  } catch {
+    return null;
+  }
+};
+
+const writeCache = (value) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(value));
+  } catch {
+    /* storage unavailable (private mode, blocked) - ignore */
+  }
+};
+
 const GitHubContributions = () => {
-  const [stats, setStats] = useState({ repos: 0, followers: 0 });
-  const [joinYear, setJoinYear] = useState(null);
+  // Start from cached stats so the numbers still show if the API is
+  // rate-limited (60 requests/hour per IP when unauthenticated).
+  const [stats, setStats] = useState(() => readCache());
+  const [joinYear, setJoinYear] = useState(() => readCache()?.joinYear ?? null);
   const [selectedYear, setSelectedYear] = useState('last');
 
   useEffect(() => {
@@ -20,27 +38,27 @@ const GitHubContributions = () => {
 
     fetch(`https://api.github.com/users/${USERNAME}`, { signal: controller.signal })
       .then((res) => {
-        // GitHub returns a JSON error body (e.g. rate limit) with a non-2xx status
         if (!res.ok) throw new Error(`GitHub API responded ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        setStats({
+        const fresh = {
           repos: data.public_repos ?? 0,
           followers: data.followers ?? 0,
-        });
-        if (data.created_at) {
-          setJoinYear(new Date(data.created_at).getFullYear());
-        }
+          joinYear: data.created_at ? new Date(data.created_at).getFullYear() : null,
+        };
+        setStats(fresh);
+        setJoinYear(fresh.joinYear);
+        writeCache(fresh);
       })
       .catch((err) => {
-        if (err.name !== 'AbortError') console.error('Error fetching stats:', err);
+        if (err.name !== 'AbortError') console.error('GitHub stats failed:', err);
       });
 
     return () => controller.abort();
   }, []);
 
-  // One tab per calendar year from the current year back to the join year.
+  // One tab per calendar year, newest first, back to the join year.
   const years = useMemo(() => {
     const currentYear = new Date().getFullYear();
     const startYear = joinYear ?? currentYear;
@@ -61,11 +79,11 @@ const GitHubContributions = () => {
 
         <div className="gh-stats-row">
           <div className="stat-item">
-            <span className="stat-value">{stats.repos}</span>
+            <span className="stat-value">{stats?.repos ?? '—'}</span>
             <span className="stat-label">Repositories</span>
           </div>
           <div className="stat-item">
-            <span className="stat-value">{stats.followers}</span>
+            <span className="stat-value">{stats?.followers ?? '—'}</span>
             <span className="stat-label">Followers</span>
           </div>
         </div>
@@ -90,7 +108,8 @@ const GitHubContributions = () => {
           ))}
         </div>
 
-        <div className="gh-graph-card">
+        {/* overflow-x: auto lets the wide calendar scroll instead of being clipped */}
+        <div className="gh-graph-card" style={{ overflowX: 'auto' }}>
           <GitHubCalendar
             username={USERNAME}
             year={selectedYear}
