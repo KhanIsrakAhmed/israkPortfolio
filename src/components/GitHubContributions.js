@@ -5,6 +5,10 @@ import '../styles/GitHubContributions.css';
 const USERNAME = 'KhanIsrakAhmed';
 const CACHE_KEY = `gh-stats-${USERNAME}`;
 
+// Shown whenever the live GitHub API call fails and nothing is cached.
+// Set these to your real numbers so the section never looks empty.
+const FALLBACK_STATS = { repos: 0, followers: 0, joinYear: null };
+
 // Defined outside the component so the reference stays stable between renders.
 const THEME = {
   dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
@@ -29,8 +33,9 @@ const writeCache = (value) => {
 const GitHubContributions = () => {
   // Start from cached stats so the numbers still show if the API is
   // rate-limited (60 requests/hour per IP when unauthenticated).
-  const [stats, setStats] = useState(() => readCache());
+  const [stats, setStats] = useState(() => readCache() ?? FALLBACK_STATS);
   const [joinYear, setJoinYear] = useState(() => readCache()?.joinYear ?? null);
+  const [statsError, setStatsError] = useState(null);
   const [selectedYear, setSelectedYear] = useState('last');
 
   useEffect(() => {
@@ -49,10 +54,13 @@ const GitHubContributions = () => {
         };
         setStats(fresh);
         setJoinYear(fresh.joinYear);
+        setStatsError(null);
         writeCache(fresh);
       })
       .catch((err) => {
-        if (err.name !== 'AbortError') console.error('GitHub stats failed:', err);
+        if (err.name === 'AbortError') return;
+        console.error('GitHub stats failed:', err);
+        setStatsError(err.message);
       });
 
     return () => controller.abort();
@@ -87,6 +95,12 @@ const GitHubContributions = () => {
             <span className="stat-label">Followers</span>
           </div>
         </div>
+
+        {statsError && (
+          <p style={{ fontSize: 12, opacity: 0.6, margin: '0 0 12px' }}>
+            Live stats unavailable ({statsError}). Showing saved values.
+          </p>
+        )}
 
         <div className="gh-year-selector">
           <button
