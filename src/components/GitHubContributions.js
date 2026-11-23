@@ -2,44 +2,52 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { GitHubCalendar } from 'react-github-calendar';
 import '../styles/GitHubContributions.css';
 
+const USERNAME = 'KhanIsrakAhmed';
+
+// Defined outside the component so the object keeps a stable reference
+// (a new object each render can make the calendar re-render needlessly).
+const THEME = {
+  dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
+};
+
 const GitHubContributions = () => {
   const [stats, setStats] = useState({ repos: 0, followers: 0 });
   const [joinYear, setJoinYear] = useState(null);
   const [selectedYear, setSelectedYear] = useState('last');
-  const username = "KhanIsrakAhmed";
 
   useEffect(() => {
-    fetch(`https://api.github.com/users/${username}`)
-      .then(res => res.json())
-      .then(data => {
+    const controller = new AbortController();
+
+    fetch(`https://api.github.com/users/${USERNAME}`, { signal: controller.signal })
+      .then((res) => {
+        // GitHub returns a JSON error body (e.g. rate limit) with a non-2xx status
+        if (!res.ok) throw new Error(`GitHub API responded ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
         setStats({
-          repos: data.public_repos || 0,
-          followers: data.followers || 0
+          repos: data.public_repos ?? 0,
+          followers: data.followers ?? 0,
         });
         if (data.created_at) {
           setJoinYear(new Date(data.created_at).getFullYear());
         }
       })
-      .catch(err => console.error("Error fetching stats:", err));
+      .catch((err) => {
+        if (err.name !== 'AbortError') console.error('Error fetching stats:', err);
+      });
+
+    return () => controller.abort();
   }, []);
 
-  // Build the list of past full years available for this account, newest first,
-  // so we can offer a "Last year" tab plus one tab per calendar year (like GitHub's
-  // own profile page does below its contribution graph).
+  // One tab per calendar year from the current year back to the join year.
   const years = useMemo(() => {
     const currentYear = new Date().getFullYear();
-    const startYear = joinYear || currentYear;
+    const startYear = joinYear ?? currentYear;
     const list = [];
-    for (let y = currentYear; y >= startYear; y--) {
-      list.push(y);
-    }
+    for (let y = currentYear; y >= startYear; y--) list.push(y);
     return list;
   }, [joinYear]);
-
-  // Updated theme to match the vibrant green in your screenshot
-  const theme = {
-    dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
-  };
 
   return (
     <section id="github" className="gh-contrib-container">
@@ -83,13 +91,11 @@ const GitHubContributions = () => {
         </div>
 
         <div className="gh-graph-card">
-          {/* key forces a clean remount when switching years so the calendar
-              re-fetches/re-renders that year's data instead of reusing stale state */}
           <GitHubCalendar
-            key={selectedYear}
-            username={username}
+            username={USERNAME}
             year={selectedYear}
-            theme={theme}
+            theme={THEME}
+            colorScheme="dark"
             fontSize={12}
             blockSize={11}
             blockMargin={3}
@@ -97,8 +103,13 @@ const GitHubContributions = () => {
           />
         </div>
 
-        <a href={`https://github.com/${username}`} target="_blank" rel="noreferrer" className="gh-footer-link">
-          Follow @{username} on GitHub →
+        <a
+          href={`https://github.com/${USERNAME}`}
+          target="_blank"
+          rel="noreferrer"
+          className="gh-footer-link"
+        >
+          Follow @{USERNAME} on GitHub →
         </a>
       </div>
     </section>
