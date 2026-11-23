@@ -2,18 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { GitHubCalendar } from 'react-github-calendar';
 import '../styles/GitHubContributions.css';
 
-const USERNAME = 'KhanIsrakAhmed';
-const CACHE_KEY = `gh-stats-${USERNAME}`;
+const username = "KhanIsrakAhmed";
+const CACHE_KEY = `gh-stats-${username}`;
 
-// Shown whenever the live GitHub API call fails and nothing is cached.
-// Set these to your real numbers so the section never looks empty.
-const FALLBACK_STATS = { repos: 0, followers: 0, joinYear: null };
-
-// Defined outside the component so the reference stays stable between renders.
-const THEME = {
-  dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
-};
-
+// Read/write the last successful stats so a rate-limited visitor
+// still sees real numbers instead of 0.
 const readCache = () => {
   try {
     return JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -26,54 +19,55 @@ const writeCache = (value) => {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(value));
   } catch {
-    /* storage unavailable (private mode, blocked) - ignore */
+    /* storage unavailable - ignore */
   }
 };
 
 const GitHubContributions = () => {
-  // Start from cached stats so the numbers still show if the API is
-  // rate-limited (60 requests/hour per IP when unauthenticated).
-  const [stats, setStats] = useState(() => readCache() ?? FALLBACK_STATS);
+  const [stats, setStats] = useState(() => {
+    const cached = readCache();
+    return { repos: cached?.repos ?? 0, followers: cached?.followers ?? 0 };
+  });
   const [joinYear, setJoinYear] = useState(() => readCache()?.joinYear ?? null);
-  const [statsError, setStatsError] = useState(null);
   const [selectedYear, setSelectedYear] = useState('last');
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    fetch(`https://api.github.com/users/${USERNAME}`, { signal: controller.signal })
-      .then((res) => {
+    fetch(`https://api.github.com/users/${username}`)
+      .then(res => {
+        // On rate limit (403) keep the cached values instead of overwriting with 0
         if (!res.ok) throw new Error(`GitHub API responded ${res.status}`);
         return res.json();
       })
-      .then((data) => {
+      .then(data => {
         const fresh = {
-          repos: data.public_repos ?? 0,
-          followers: data.followers ?? 0,
+          repos: data.public_repos || 0,
+          followers: data.followers || 0,
           joinYear: data.created_at ? new Date(data.created_at).getFullYear() : null,
         };
-        setStats(fresh);
-        setJoinYear(fresh.joinYear);
-        setStatsError(null);
+        setStats({ repos: fresh.repos, followers: fresh.followers });
+        if (fresh.joinYear) setJoinYear(fresh.joinYear);
         writeCache(fresh);
       })
-      .catch((err) => {
-        if (err.name === 'AbortError') return;
-        console.error('GitHub stats failed:', err);
-        setStatsError(err.message);
-      });
-
-    return () => controller.abort();
+      .catch(err => console.error("Error fetching stats:", err));
   }, []);
 
-  // One tab per calendar year, newest first, back to the join year.
+  // Build the list of past full years available for this account, newest first,
+  // so we can offer a "Last year" tab plus one tab per calendar year (like GitHub's
+  // own profile page does below its contribution graph).
   const years = useMemo(() => {
     const currentYear = new Date().getFullYear();
-    const startYear = joinYear ?? currentYear;
+    const startYear = joinYear || currentYear;
     const list = [];
-    for (let y = currentYear; y >= startYear; y--) list.push(y);
+    for (let y = currentYear; y >= startYear; y--) {
+      list.push(y);
+    }
     return list;
   }, [joinYear]);
+
+  // Updated theme to match the vibrant green in your screenshot
+  const theme = {
+    dark: ['#161b22', '#0e4429', '#006d32', '#26a641', '#4ade80'],
+  };
 
   return (
     <section id="github" className="gh-contrib-container">
@@ -87,20 +81,14 @@ const GitHubContributions = () => {
 
         <div className="gh-stats-row">
           <div className="stat-item">
-            <span className="stat-value">{stats?.repos ?? '—'}</span>
+            <span className="stat-value">{stats.repos}</span>
             <span className="stat-label">Repositories</span>
           </div>
           <div className="stat-item">
-            <span className="stat-value">{stats?.followers ?? '—'}</span>
+            <span className="stat-value">{stats.followers}</span>
             <span className="stat-label">Followers</span>
           </div>
         </div>
-
-        {statsError && (
-          <p style={{ fontSize: 12, opacity: 0.6, margin: '0 0 12px' }}>
-            Live stats unavailable ({statsError}). Showing saved values.
-          </p>
-        )}
 
         <div className="gh-year-selector">
           <button
@@ -122,12 +110,14 @@ const GitHubContributions = () => {
           ))}
         </div>
 
-        {/* overflow-x: auto lets the wide calendar scroll instead of being clipped */}
-        <div className="gh-graph-card" style={{ overflowX: 'auto' }}>
+        <div className="gh-graph-card">
+          {/* key forces a clean remount when switching years so the calendar
+              re-fetches/re-renders that year's data instead of reusing stale state */}
           <GitHubCalendar
-            username={USERNAME}
+            key={selectedYear}
+            username={username}
             year={selectedYear}
-            theme={THEME}
+            theme={theme}
             colorScheme="dark"
             fontSize={12}
             blockSize={11}
@@ -136,13 +126,8 @@ const GitHubContributions = () => {
           />
         </div>
 
-        <a
-          href={`https://github.com/${USERNAME}`}
-          target="_blank"
-          rel="noreferrer"
-          className="gh-footer-link"
-        >
-          Follow @{USERNAME} on GitHub →
+        <a href={`https://github.com/${username}`} target="_blank" rel="noreferrer" className="gh-footer-link">
+          Follow @{username} on GitHub →
         </a>
       </div>
     </section>
