@@ -19,6 +19,31 @@ const ProjectList = {
   ],
   "Software": [
     {
+      name: "DocIntel - AI-Powered Document Intelligence System",
+      image: "/assets/docintel.png",
+      github: "https://github.com/KhanIsrakAhmed/AI-Powered-Document-Intelligence-System",
+      website: "",
+      tags: [
+        "Python",
+        "FastAPI",
+        "React",
+        "OCR",
+        "Document Intelligence",
+        "Invoice Extraction",
+        "Semantic Search",
+        "SQLite",
+        "REST API"
+      ],
+      files: [
+        {
+          name: "README.md",
+          type: "info",
+          content:
+            "DocIntel is an AI-powered document intelligence system that extracts structured invoice data from PDF, scanned image, XLSX, XLS, and CSV files. It validates arithmetic, detects duplicates and uncertain fields, reconciles records across documents, and provides both keyword and semantic search through a React interface and REST API. The system runs locally on CPU with SQLite-backed storage and optional local or free-tier LLM assistance.",
+        },
+      ],
+    },
+    {
       name: "CholoKini",
       image: "/assets/cholokini.png",
       github: "https://github.com/KhanIsrakAhmed/CholoKini",
